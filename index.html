@@ -1,0 +1,1449 @@
+<!DOCTYPE html>
+<html lang="zh-TW">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>英語句子練習</title>
+<link href="https://fonts.googleapis.com/css2?family=Noto+Sans+TC:wght@400;500;700&family=Space+Mono:wght@400;700&display=swap" rel="stylesheet">
+<style>
+  :root {
+    --bg: #0d0f14;
+    --surface: #161922;
+    --card: #1e2330;
+    --border: #2a3045;
+    --text: #e8eaf0;
+    --muted: #6b7494;
+    --accent-blue: #4a8cff;
+    --accent-purple: #a855f7;
+    --accent-green: #22c55e;
+    --accent-orange: #f97316;
+    --accent-red: #ef4444;
+    --accent-cyan: #06b6d4;
+    --accent-yellow: #eab308;
+    --progress: #4a8cff;
+  }
+
+  * { box-sizing: border-box; margin: 0; padding: 0; }
+
+  body {
+    font-family: 'Noto Sans TC', sans-serif;
+    background: var(--bg);
+    color: var(--text);
+    min-height: 100vh;
+    display: flex;
+    flex-direction: column;
+    overflow-x: hidden;
+  }
+
+  /* Header */
+  .header {
+    display: flex;
+    justify-content: space-between;
+    align-items: center;
+    padding: 12px 24px;
+    background: var(--surface);
+    border-bottom: 1px solid var(--border);
+    position: sticky;
+    top: 0;
+    z-index: 100;
+  }
+
+  .part-label {
+    display: flex;
+    align-items: center;
+    gap: 8px;
+    font-size: 14px;
+    color: var(--accent-blue);
+    font-weight: 600;
+  }
+
+  .part-label .icon { font-size: 16px; }
+
+  .header-actions {
+    display: flex;
+    gap: 16px;
+  }
+
+  .header-btn {
+    background: none;
+    border: none;
+    color: var(--muted);
+    font-size: 12px;
+    cursor: pointer;
+    display: flex;
+    align-items: center;
+    gap: 4px;
+    padding: 4px 8px;
+    border-radius: 6px;
+    transition: all 0.2s;
+    font-family: 'Noto Sans TC', sans-serif;
+  }
+
+  .header-btn:hover { color: var(--text); background: var(--card); }
+
+  /* Timer */
+  .timer-bar {
+    padding: 8px 24px;
+    display: flex;
+    align-items: center;
+    gap: 12px;
+    background: var(--surface);
+    border-bottom: 1px solid var(--border);
+    font-size: 13px;
+    color: var(--muted);
+  }
+
+  .timer { font-family: 'Space Mono', monospace; color: var(--text); }
+
+  /* Main content */
+  .main {
+    flex: 1;
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    justify-content: center;
+    padding: 16px 24px;
+    gap: 20px;
+  }
+
+  /* Chinese sentence */
+  .chinese-sentence {
+    font-size: clamp(18px, 3.2vw, 26px);
+    color: var(--text);
+    text-align: center;
+    font-weight: 500;
+    letter-spacing: 2px;
+  }
+
+  /* Fill-in-blank area */
+  .blank-area {
+    width: 100%;
+    max-width: 800px;
+    text-align: center;
+  }
+
+  .sentence-display {
+    display: flex;
+    flex-wrap: wrap;
+    justify-content: center;
+    align-items: flex-end;
+    gap: 8px 4px;
+    min-height: 80px;
+    margin-bottom: 8px;
+  }
+
+  .word-slot {
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    gap: 4px;
+  }
+
+  .word-slot.is-blank {
+    margin-left: 14px;
+    margin-right: 14px;
+  }
+
+  .word-visible {
+    font-size: clamp(22px, 4vw, 36px);
+    font-weight: 700;
+    color: var(--text);
+    font-family: 'Space Mono', monospace;
+    line-height: 1;
+  }
+
+  .word-blank {
+    font-size: clamp(22px, 4vw, 36px);
+    font-weight: 700;
+    color: transparent;
+    font-family: 'Space Mono', monospace;
+    position: relative;
+    min-width: 80px;
+    line-height: 1;
+  }
+
+  .word-input {
+    font-size: clamp(22px, 4vw, 36px);
+    font-weight: 700;
+    font-family: 'Space Mono', monospace;
+    background: transparent;
+    border: none;
+    outline: none;
+    color: var(--accent-blue);
+    text-align: center;
+    display: block;
+    caret-color: var(--accent-blue);
+    padding: 0;
+  }
+
+  .word-input.correct { color: var(--accent-green); }
+  .word-input.incorrect { color: var(--accent-red); }
+  .word-input.revealed { color: var(--accent-red); }
+
+  .underline {
+    height: 3px;
+    background: var(--border);
+    border-radius: 2px;
+    transition: background 0.3s;
+    /* width is set inline by JS to match word length */
+  }
+
+  .underline.active { background: var(--accent-blue); }
+  .underline.correct { background: var(--accent-green); }
+  .underline.incorrect { background: var(--accent-red); }
+
+  /* Answer analysis overlay */
+  .analysis-overlay {
+    position: absolute;
+    top: 50%;
+    left: 50%;
+    transform: translate(-50%, -50%);
+    background: rgba(22, 25, 34, 0.96);
+    border: 1px solid var(--border);
+    border-radius: 16px;
+    padding: 24px 32px;
+    backdrop-filter: blur(12px);
+    z-index: 50;
+    display: none;
+    min-width: 400px;
+    max-width: 90vw;
+    box-shadow: 0 20px 60px rgba(0,0,0,0.6);
+  }
+
+  .analysis-overlay.visible { display: block; }
+
+  .completed-sentence {
+    font-family: 'Space Mono', monospace;
+    font-size: clamp(22px, 4vw, 36px);
+    font-weight: 700;
+    color: var(--text);
+    letter-spacing: 0.04em;
+    text-align: center;
+    margin-bottom: 8px;
+  }
+
+  /* Full answer analysis (shown after submit) */
+  .full-analysis {
+    display: none;
+    flex-direction: column;
+    align-items: center;
+    gap: 20px;
+    animation: fadeIn 0.4s ease;
+  }
+
+  .full-analysis.visible { display: flex; }
+
+  @keyframes fadeIn {
+    from { opacity: 0; transform: translateY(10px); }
+    to { opacity: 1; transform: translateY(0); }
+  }
+
+  .analysis-sentence {
+    display: flex;
+    flex-wrap: wrap;
+    justify-content: center;
+    gap: 6px 12px;
+    margin-bottom: 8px;
+  }
+
+  .analysis-word {
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    gap: 4px;
+  }
+
+  .analysis-phonetic {
+    font-family: 'Space Mono', monospace;
+    font-size: 13px;
+    color: var(--muted);
+  }
+
+  .analysis-pos {
+    padding: 3px 10px;
+    border-radius: 5px;
+    font-size: 11px;
+    font-weight: 600;
+    color: white;
+  }
+
+  .pos-pronoun { background: #7c3aed; }
+  .pos-verb { background: #c026d3; }
+  .pos-article { background: #0891b2; }
+  .pos-noun { background: #dc2626; }
+  .pos-preposition { background: #d97706; }
+  .pos-gerund { background: #059669; }
+
+  .analysis-word-text {
+    font-size: clamp(22px, 3.2vw, 32px);
+    font-weight: 700;
+    font-family: 'Space Mono', monospace;
+    color: var(--text);
+  }
+
+  .syntax-bar {
+    display: flex;
+    justify-content: center;
+    gap: 12px;
+    padding-top: 4px;
+  }
+
+  .syntax-label {
+    font-size: 12px;
+    color: var(--muted);
+    text-align: center;
+    padding-top: 4px;
+  }
+
+  /* Syntax brackets */
+  .syntax-group {
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+  }
+
+  .syntax-words {
+    display: flex;
+    gap: 12px;
+    padding: 6px 16px;
+    border-radius: 8px;
+    margin-bottom: 6px;
+  }
+
+  .syntax-subject { border: 2px solid #ef4444; background: rgba(239,68,68,0.1); }
+  .syntax-predicate { border: 2px solid #a855f7; background: rgba(168,85,247,0.1); }
+  .syntax-object { border: 2px solid var(--accent-blue); background: rgba(74,140,255,0.15); }
+
+  .subject-label { color: #ef4444; }
+  .predicate-label { color: #a855f7; }
+  .object-label { color: var(--accent-blue); }
+
+  .chinese-translation {
+    font-size: 14px;
+    color: var(--muted);
+    letter-spacing: 1px;
+  }
+
+  .analyze-btn {
+    background: var(--accent-green);
+    color: black;
+    border: none;
+    padding: 6px 16px;
+    border-radius: 20px;
+    font-size: 12px;
+    font-weight: 700;
+    cursor: pointer;
+    display: flex;
+    align-items: center;
+    gap: 4px;
+    transition: all 0.2s;
+    font-family: 'Noto Sans TC', sans-serif;
+  }
+
+  .analyze-btn:hover { background: #16a34a; }
+
+  /* Progress bar */
+  .progress-container {
+    position: fixed;
+    bottom: 0;
+    left: 0;
+    right: 0;
+    background: var(--surface);
+    border-top: 1px solid var(--border);
+  }
+
+  .progress-bar {
+    height: 4px;
+    background: var(--progress);
+    transition: width 0.5s ease;
+  }
+
+  /* Bottom actions */
+  .bottom-actions {
+    display: flex;
+    justify-content: space-between;
+    align-items: center;
+    padding: 16px 32px 20px;
+  }
+
+  .action-btn {
+    background: none;
+    border: none;
+    color: var(--muted);
+    font-size: 13px;
+    cursor: pointer;
+    padding: 8px 16px;
+    border-radius: 8px;
+    transition: all 0.2s;
+    font-family: 'Noto Sans TC', sans-serif;
+    display: flex;
+    align-items: center;
+    gap: 6px;
+  }
+
+  .action-btn:hover { color: var(--text); background: var(--card); }
+
+  .submit-btn {
+    background: var(--accent-blue);
+    color: white;
+    border: none;
+    padding: 10px 28px;
+    border-radius: 24px;
+    font-size: 14px;
+    font-weight: 600;
+    cursor: pointer;
+    transition: all 0.2s;
+    font-family: 'Noto Sans TC', sans-serif;
+    display: flex;
+    align-items: center;
+    gap: 6px;
+  }
+
+  .submit-btn:hover { background: #3b7de8; transform: translateY(-1px); }
+  .submit-btn:active { transform: translateY(0); }
+
+  .nav-btn {
+    background: var(--card);
+    border: 1px solid var(--border);
+    color: var(--text);
+    width: 36px;
+    height: 36px;
+    border-radius: 50%;
+    font-size: 16px;
+    cursor: pointer;
+    transition: all 0.2s;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+  }
+
+  .nav-btn:hover { background: var(--border); }
+
+  /* Practice area wrapper */
+  .practice-wrapper {
+    position: relative;
+    width: 100%;
+    max-width: 900px;
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    gap: 32px;
+  }
+
+  /* Hint toast */
+  .hint-toast {
+    position: fixed;
+    top: 80px;
+    left: 50%;
+    transform: translateX(-50%) translateY(-20px);
+    background: var(--card);
+    border: 1px solid var(--border);
+    padding: 8px 20px;
+    border-radius: 8px;
+    font-size: 13px;
+    opacity: 0;
+    pointer-events: none;
+    transition: all 0.3s;
+    z-index: 200;
+  }
+
+  .hint-toast.show {
+    opacity: 1;
+    transform: translateX(-50%) translateY(0);
+  }
+
+  /* Correct flash */
+  @keyframes correctFlash {
+    0% { background: rgba(34,197,94,0.2); }
+    100% { background: transparent; }
+  }
+
+  .flash-correct { animation: correctFlash 0.8s ease forwards; }
+
+  /* Fireworks */
+  .firework {
+    position: fixed;
+    width: 8px;
+    height: 8px;
+    border-radius: 50%;
+    pointer-events: none;
+    animation: firework-burst 0.8s ease-out forwards;
+    z-index: 999;
+  }
+
+  @keyframes firework-burst {
+    0% { opacity: 1; transform: scale(1); }
+    100% { opacity: 0; transform: scale(0) translate(var(--tx), var(--ty)); }
+  }
+
+  /* Word bank */
+  .word-bank {
+    display: flex;
+    flex-wrap: wrap;
+    justify-content: center;
+    gap: 8px;
+    padding: 12px;
+    background: var(--surface);
+    border: 1px solid var(--border);
+    border-radius: 12px;
+    min-height: 48px;
+    width: 100%;
+    max-width: 600px;
+  }
+
+  .word-chip {
+    background: var(--card);
+    border: 1px solid var(--border);
+    color: var(--text);
+    padding: 6px 14px;
+    border-radius: 20px;
+    font-family: 'Space Mono', monospace;
+    font-size: 14px;
+    cursor: pointer;
+    transition: all 0.2s;
+    user-select: none;
+  }
+
+  .word-chip:hover { border-color: var(--accent-blue); color: var(--accent-blue); }
+  .word-chip.used { opacity: 0.3; pointer-events: none; }
+
+  /* Mode panel */
+  .header-actions { position: relative; }
+
+  .mode-panel {
+    position: absolute;
+    top: calc(100% + 8px);
+    right: 0;
+    background: var(--card);
+    border: 1px solid var(--border);
+    border-radius: 10px;
+    padding: 6px;
+    display: none;
+    flex-direction: column;
+    gap: 2px;
+    z-index: 200;
+    min-width: 130px;
+    box-shadow: 0 8px 24px rgba(0,0,0,0.4);
+  }
+
+  .mode-panel.visible { display: flex; }
+
+  .mode-option {
+    background: none;
+    border: none;
+    color: var(--muted);
+    font-size: 12px;
+    padding: 8px 12px;
+    border-radius: 6px;
+    cursor: pointer;
+    text-align: left;
+    font-family: 'Noto Sans TC', sans-serif;
+    transition: all 0.15s;
+    white-space: nowrap;
+  }
+
+  .mode-option:hover { background: var(--surface); color: var(--text); }
+  .mode-option.active { color: var(--accent-blue); }
+  .header-btn.active { color: var(--accent-blue); }
+
+  /* Dictation */
+  .dictation-area {
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    gap: 28px;
+    width: 100%;
+    max-width: 600px;
+  }
+
+  .play-btn {
+    width: 80px;
+    height: 80px;
+    border-radius: 50%;
+    background: var(--accent-blue);
+    border: none;
+    color: white;
+    font-size: 28px;
+    cursor: pointer;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    transition: all 0.2s;
+    box-shadow: 0 4px 24px rgba(74,140,255,0.4);
+  }
+
+  .play-btn:hover { background: #3b7de8; transform: scale(1.05); }
+  .play-btn:active { transform: scale(0.96); }
+
+  .dictation-input {
+    width: 100%;
+    background: var(--card);
+    border: 2px solid var(--border);
+    border-radius: 12px;
+    padding: 14px 20px;
+    font-size: 18px;
+    font-family: 'Space Mono', monospace;
+    color: var(--text);
+    outline: none;
+    transition: border-color 0.2s;
+    text-align: center;
+    caret-color: var(--accent-blue);
+  }
+
+  .dictation-input:focus { border-color: var(--accent-blue); }
+  .dictation-input.correct { border-color: var(--accent-green); color: var(--accent-green); }
+  .dictation-input.incorrect { border-color: var(--accent-red); color: var(--accent-red); }
+</style>
+</head>
+<body>
+
+<div class="hint-toast" id="hintToast"></div>
+
+<!-- Header -->
+<div class="header">
+  <div class="part-label">
+    <span class="icon">☰</span>
+    <span id="partLabel">Part 5 (1/5)</span>
+  </div>
+  <div class="header-actions">
+    <button class="header-btn">⚙ 設置</button>
+    <button class="header-btn">📚 學習內容</button>
+    <button class="header-btn" id="modePracticeBtn" onclick="toggleModePanel()">🔁 <span id="modeLabelBtn">填空模式</span></button>
+    <div class="mode-panel" id="modePanel">
+      <button class="mode-option active" id="modeOptFill" onclick="setMode('fill')">📝 填空模式</button>
+      <button class="mode-option" id="modeOptDictation" onclick="setMode('dictation')">🎧 聽寫模式</button>
+    </div>
+    <button class="header-btn" onclick="resetAll()">↺ 重置進度</button>
+  </div>
+</div>
+
+<!-- Timer -->
+<div class="timer-bar">
+  <span>⏰</span>
+  <span class="timer" id="timer">00:00:00</span>
+  <span style="color: var(--border)">|</span>
+  <span id="modeLabel">填空模式</span>
+</div>
+
+<!-- Main -->
+<div class="main">
+  <div class="practice-wrapper">
+
+    <!-- Chinese sentence -->
+    <div class="chinese-sentence" id="chineseSentence">他有幽默感。</div>
+
+    <!-- Blank fill area -->
+    <div class="blank-area" id="practiceArea">
+      <div class="sentence-display" id="sentenceDisplay"></div>
+    </div>
+
+    <!-- Dictation area -->
+    <div class="dictation-area" id="dictationArea" style="display:none;">
+      <button class="play-btn" onclick="speakDictation()">▶</button>
+      <input class="dictation-input" id="dictationInput" type="text" placeholder="請輸入聽到的句子…" autocomplete="off" spellcheck="false">
+    </div>
+
+    <!-- Full analysis (shown after answer revealed) -->
+    <div class="full-analysis" id="fullAnalysis">
+      <div class="completed-sentence" id="completedSentence"></div>
+      <div class="analysis-sentence" id="analysisSentence"></div>
+      <div class="chinese-translation" id="chineseTranslationAnalysis"></div>
+      <button class="analyze-btn" id="analyzeBtn" onclick="toggleStructure()">● 句子解析</button>
+      <div id="structureBox" style="display:none; text-align:center;">
+        <div class="syntax-bar" id="syntaxBar"></div>
+      </div>
+    </div>
+
+  </div>
+</div>
+
+<!-- Progress + Bottom -->
+<div class="progress-container">
+  <div class="progress-bar" id="progressBar" style="width: 20%"></div>
+  <div class="bottom-actions">
+    <button class="nav-btn" onclick="prevQuestion()">‹</button>
+    <div style="display:flex; gap:12px; align-items:center;">
+      <button class="action-btn" onclick="speakSentence()">🔊 朗讀</button>
+      <button class="submit-btn" id="submitBtn" onclick="handleSubmit()">👍 提交</button>
+      <button class="action-btn" id="answerBtn" onclick="showAnswer()">答案</button>
+      <button class="action-btn" onclick="showVocab()">生詞</button>
+    </div>
+    <button class="nav-btn" onclick="nextQuestion()">›</button>
+  </div>
+</div>
+
+<script>
+const topics = [
+  {
+    id: 'daily',
+    name: '日常生活',
+    sentences: [
+      {
+        chinese: "她有一隻很可愛的貓。",
+        words: ["She", "has", "a", "very", "cute", "cat"],
+        hidden: [false, true, false, false, true, false],
+        phonetics: ["/ʃiː/", "/hæz/", "/ə/", "/vɛri/", "/kjuːt/", "/kæt/"],
+        pos: ["pronoun", "verb", "article", "adverb", "adjective", "noun"],
+        posLabels: ["代詞", "動詞", "冠詞", "副詞", "形容詞", "名詞"],
+        syntax: [
+          { label: "主詞", words: [0], className: "syntax-subject subject-label" },
+          { label: "動詞", words: [1], className: "syntax-predicate predicate-label" },
+          { label: "受詞", words: [2, 3, 4, 5], className: "syntax-object object-label" }
+        ]
+      },
+      {
+        chinese: "我喜歡在公園慢跑。",
+        words: ["I", "like", "jogging", "in", "the", "park"],
+        hidden: [false, true, true, false, false, false],
+        phonetics: ["/aɪ/", "/laɪk/", "/dʒɒgɪŋ/", "/ɪn/", "/ðə/", "/pɑːrk/"],
+        pos: ["pronoun", "verb", "gerund", "preposition", "article", "noun"],
+        posLabels: ["代詞", "動詞", "動名詞", "介詞", "冠詞", "名詞"],
+        syntax: [
+          { label: "主詞", words: [0], className: "syntax-subject subject-label" },
+          { label: "動詞", words: [1], className: "syntax-predicate predicate-label" },
+          { label: "受詞", words: [2, 3, 4, 5], className: "syntax-object object-label" }
+        ]
+      },
+      {
+        chinese: "他想要彈吉他。",
+        words: ["He", "wants", "to", "play", "the", "guitar"],
+        hidden: [false, true, false, true, false, false],
+        phonetics: ["/hiː/", "/wɒnts/", "/tuː/", "/pleɪ/", "/ðə/", "/ɡɪtɑːr/"],
+        pos: ["pronoun", "verb", "preposition", "verb", "article", "noun"],
+        posLabels: ["代詞", "動詞", "不定詞", "動詞", "冠詞", "名詞"],
+        syntax: [
+          { label: "主詞", words: [0], className: "syntax-subject subject-label" },
+          { label: "動詞", words: [1, 2, 3], className: "syntax-predicate predicate-label" },
+          { label: "受詞", words: [4, 5], className: "syntax-object object-label" }
+        ]
+      },
+      {
+        chinese: "我需要多練習英文。",
+        words: ["I", "need", "to", "practice", "my", "English"],
+        hidden: [false, false, false, true, false, true],
+        phonetics: ["/aɪ/", "/niːd/", "/tuː/", "/præktɪs/", "/maɪ/", "/ɪŋɡlɪʃ/"],
+        pos: ["pronoun", "verb", "preposition", "verb", "pronoun", "noun"],
+        posLabels: ["代詞", "動詞", "不定詞", "動詞", "代詞", "名詞"],
+        syntax: [
+          { label: "主詞", words: [0], className: "syntax-subject subject-label" },
+          { label: "動詞", words: [1, 2, 3], className: "syntax-predicate predicate-label" },
+          { label: "受詞", words: [4, 5], className: "syntax-object object-label" }
+        ]
+      },
+      {
+        chinese: "我每天早上喝一杯牛奶。",
+        words: ["I", "drink", "a", "glass", "of", "milk", "every", "morning"],
+        hidden: [false, true, false, false, false, true, false, false],
+        phonetics: ["/aɪ/", "/drɪŋk/", "/ə/", "/ɡlɑːs/", "/ʌv/", "/mɪlk/", "/ɛvri/", "/mɔːrnɪŋ/"],
+        pos: ["pronoun", "verb", "article", "noun", "preposition", "noun", "adjective", "noun"],
+        posLabels: ["代詞", "動詞", "冠詞", "名詞", "介詞", "名詞", "形容詞", "名詞"],
+        syntax: [
+          { label: "主詞", words: [0], className: "syntax-subject subject-label" },
+          { label: "動詞", words: [1], className: "syntax-predicate predicate-label" },
+          { label: "受詞+時語", words: [2, 3, 4, 5, 6, 7], className: "syntax-object object-label" }
+        ]
+      }
+    ]
+  },
+  {
+    id: 'school',
+    name: '學校生活',
+    sentences: [
+      {
+        chinese: "她每天都非常努力讀書。",
+        words: ["She", "studies", "very", "hard", "every", "day"],
+        hidden: [false, true, false, true, false, false],
+        phonetics: ["/ʃiː/", "/stʌdɪz/", "/vɛri/", "/hɑːrd/", "/ɛvri/", "/deɪ/"],
+        pos: ["pronoun", "verb", "adverb", "adverb", "adjective", "noun"],
+        posLabels: ["代詞", "動詞", "副詞", "副詞", "形容詞", "名詞"],
+        syntax: [
+          { label: "主詞", words: [0], className: "syntax-subject subject-label" },
+          { label: "動詞", words: [1, 2, 3], className: "syntax-predicate predicate-label" },
+          { label: "時間狀語", words: [4, 5], className: "syntax-object object-label" }
+        ]
+      },
+      {
+        chinese: "我每天走路去學校。",
+        words: ["I", "walk", "to", "school", "every", "day"],
+        hidden: [false, true, false, false, true, false],
+        phonetics: ["/aɪ/", "/wɔːk/", "/tuː/", "/skuːl/", "/ɛvri/", "/deɪ/"],
+        pos: ["pronoun", "verb", "preposition", "noun", "adjective", "noun"],
+        posLabels: ["代詞", "動詞", "介詞", "名詞", "形容詞", "名詞"],
+        syntax: [
+          { label: "主詞", words: [0], className: "syntax-subject subject-label" },
+          { label: "動詞", words: [1], className: "syntax-predicate predicate-label" },
+          { label: "地點+時語", words: [2, 3, 4, 5], className: "syntax-object object-label" }
+        ]
+      },
+      {
+        chinese: "他們明天要考數學。",
+        words: ["They", "will", "take", "a", "math", "test", "tomorrow"],
+        hidden: [false, false, true, false, true, false, false],
+        phonetics: ["/ðeɪ/", "/wɪl/", "/teɪk/", "/ə/", "/mæθ/", "/tɛst/", "/təmɒrəʊ/"],
+        pos: ["pronoun", "verb", "verb", "article", "noun", "noun", "adverb"],
+        posLabels: ["代詞", "助動詞", "動詞", "冠詞", "名詞", "名詞", "副詞"],
+        syntax: [
+          { label: "主詞", words: [0], className: "syntax-subject subject-label" },
+          { label: "動詞", words: [1, 2], className: "syntax-predicate predicate-label" },
+          { label: "受詞", words: [3, 4, 5], className: "syntax-object object-label" }
+        ]
+      },
+      {
+        chinese: "我們互相幫助解決問題。",
+        words: ["We", "help", "each", "other", "solve", "problems"],
+        hidden: [false, true, false, true, false, false],
+        phonetics: ["/wiː/", "/hɛlp/", "/iːtʃ/", "/ʌðər/", "/sɒlv/", "/prɒbləmz/"],
+        pos: ["pronoun", "verb", "adjective", "pronoun", "verb", "noun"],
+        posLabels: ["代詞", "動詞", "形容詞", "代詞", "動詞", "名詞"],
+        syntax: [
+          { label: "主詞", words: [0], className: "syntax-subject subject-label" },
+          { label: "動詞", words: [1], className: "syntax-predicate predicate-label" },
+          { label: "受詞", words: [2, 3, 4, 5], className: "syntax-object object-label" }
+        ]
+      },
+      {
+        chinese: "我的老師對我們非常友善。",
+        words: ["My", "teacher", "is", "very", "kind", "to", "us"],
+        hidden: [false, false, false, true, true, false, false],
+        phonetics: ["/maɪ/", "/tiːtʃər/", "/ɪz/", "/vɛri/", "/kaɪnd/", "/tuː/", "/ʌs/"],
+        pos: ["pronoun", "noun", "verb", "adverb", "adjective", "preposition", "pronoun"],
+        posLabels: ["代詞", "名詞", "動詞", "副詞", "形容詞", "介詞", "代詞"],
+        syntax: [
+          { label: "主詞", words: [0, 1], className: "syntax-subject subject-label" },
+          { label: "動詞", words: [2], className: "syntax-predicate predicate-label" },
+          { label: "表語", words: [3, 4, 5, 6], className: "syntax-object object-label" }
+        ]
+      }
+    ]
+  },
+  {
+    id: 'family',
+    name: '家庭與朋友',
+    sentences: [
+      {
+        chinese: "她每天照顧她的弟弟。",
+        words: ["She", "takes", "care", "of", "her", "brother", "every", "day"],
+        hidden: [false, true, false, false, false, true, false, false],
+        phonetics: ["/ʃiː/", "/teɪks/", "/kɛr/", "/ʌv/", "/hɜːr/", "/brʌðər/", "/ɛvri/", "/deɪ/"],
+        pos: ["pronoun", "verb", "noun", "preposition", "pronoun", "noun", "adjective", "noun"],
+        posLabels: ["代詞", "動詞", "名詞", "介詞", "代詞", "名詞", "形容詞", "名詞"],
+        syntax: [
+          { label: "主詞", words: [0], className: "syntax-subject subject-label" },
+          { label: "動詞", words: [1, 2, 3], className: "syntax-predicate predicate-label" },
+          { label: "受詞", words: [4, 5], className: "syntax-object object-label" }
+        ]
+      },
+      {
+        chinese: "我喜歡和家人共度時光。",
+        words: ["I", "love", "spending", "time", "with", "my", "family"],
+        hidden: [false, false, true, false, false, false, true],
+        phonetics: ["/aɪ/", "/lʌv/", "/spɛndɪŋ/", "/taɪm/", "/wɪð/", "/maɪ/", "/fæməli/"],
+        pos: ["pronoun", "verb", "gerund", "noun", "preposition", "pronoun", "noun"],
+        posLabels: ["代詞", "動詞", "動名詞", "名詞", "介詞", "代詞", "名詞"],
+        syntax: [
+          { label: "主詞", words: [0], className: "syntax-subject subject-label" },
+          { label: "動詞", words: [1], className: "syntax-predicate predicate-label" },
+          { label: "受詞", words: [2, 3, 4, 5, 6], className: "syntax-object object-label" }
+        ]
+      },
+      {
+        chinese: "他和同學相處得很好。",
+        words: ["He", "gets", "along", "with", "his", "classmates", "well"],
+        hidden: [false, true, false, false, false, true, false],
+        phonetics: ["/hiː/", "/ɡɛts/", "/əlɒŋ/", "/wɪð/", "/hɪz/", "/klɑːsmeɪts/", "/wɛl/"],
+        pos: ["pronoun", "verb", "adverb", "preposition", "pronoun", "noun", "adverb"],
+        posLabels: ["代詞", "動詞", "副詞", "介詞", "代詞", "名詞", "副詞"],
+        syntax: [
+          { label: "主詞", words: [0], className: "syntax-subject subject-label" },
+          { label: "動詞", words: [1, 2], className: "syntax-predicate predicate-label" },
+          { label: "狀語", words: [3, 4, 5, 6], className: "syntax-object object-label" }
+        ]
+      },
+      {
+        chinese: "我媽媽每天為我做早餐。",
+        words: ["My", "mom", "makes", "breakfast", "for", "me", "every", "day"],
+        hidden: [false, false, true, true, false, false, false, false],
+        phonetics: ["/maɪ/", "/mɒm/", "/meɪks/", "/brɛkfəst/", "/fɔːr/", "/miː/", "/ɛvri/", "/deɪ/"],
+        pos: ["pronoun", "noun", "verb", "noun", "preposition", "pronoun", "adjective", "noun"],
+        posLabels: ["代詞", "名詞", "動詞", "名詞", "介詞", "代詞", "形容詞", "名詞"],
+        syntax: [
+          { label: "主詞", words: [0, 1], className: "syntax-subject subject-label" },
+          { label: "動詞", words: [2], className: "syntax-predicate predicate-label" },
+          { label: "受詞+狀語", words: [3, 4, 5, 6, 7], className: "syntax-object object-label" }
+        ]
+      },
+      {
+        chinese: "我們全家週末一起出遊。",
+        words: ["We", "go", "out", "together", "on", "the", "weekend"],
+        hidden: [false, false, false, true, false, false, true],
+        phonetics: ["/wiː/", "/ɡəʊ/", "/aʊt/", "/təɡɛðər/", "/ɒn/", "/ðə/", "/wiːkɛnd/"],
+        pos: ["pronoun", "verb", "adverb", "adverb", "preposition", "article", "noun"],
+        posLabels: ["代詞", "動詞", "副詞", "副詞", "介詞", "冠詞", "名詞"],
+        syntax: [
+          { label: "主詞", words: [0], className: "syntax-subject subject-label" },
+          { label: "動詞", words: [1, 2, 3], className: "syntax-predicate predicate-label" },
+          { label: "時間狀語", words: [4, 5, 6], className: "syntax-object object-label" }
+        ]
+      }
+    ]
+  },
+  {
+    id: 'travel',
+    name: '旅遊與交通',
+    sentences: [
+      {
+        chinese: "我每天搭公車去上學。",
+        words: ["I", "take", "the", "bus", "to", "school", "every", "day"],
+        hidden: [false, true, false, false, false, false, true, false],
+        phonetics: ["/aɪ/", "/teɪk/", "/ðə/", "/bʌs/", "/tuː/", "/skuːl/", "/ɛvri/", "/deɪ/"],
+        pos: ["pronoun", "verb", "article", "noun", "preposition", "noun", "adjective", "noun"],
+        posLabels: ["代詞", "動詞", "冠詞", "名詞", "介詞", "名詞", "形容詞", "名詞"],
+        syntax: [
+          { label: "主詞", words: [0], className: "syntax-subject subject-label" },
+          { label: "動詞", words: [1], className: "syntax-predicate predicate-label" },
+          { label: "受詞+目的地", words: [2, 3, 4, 5, 6, 7], className: "syntax-object object-label" }
+        ]
+      },
+      {
+        chinese: "公車站就在那棟大樓旁邊。",
+        words: ["The", "bus", "stop", "is", "next", "to", "the", "building"],
+        hidden: [false, false, true, false, true, false, false, false],
+        phonetics: ["/ðə/", "/bʌs/", "/stɒp/", "/ɪz/", "/nɛkst/", "/tuː/", "/ðə/", "/bɪldɪŋ/"],
+        pos: ["article", "noun", "noun", "verb", "adjective", "preposition", "article", "noun"],
+        posLabels: ["冠詞", "名詞", "名詞", "動詞", "形容詞", "介詞", "冠詞", "名詞"],
+        syntax: [
+          { label: "主詞", words: [0, 1, 2], className: "syntax-subject subject-label" },
+          { label: "動詞", words: [3], className: "syntax-predicate predicate-label" },
+          { label: "地點狀語", words: [4, 5, 6, 7], className: "syntax-object object-label" }
+        ]
+      },
+      {
+        chinese: "他們正在前往海邊的路上。",
+        words: ["They", "are", "on", "the", "way", "to", "the", "beach"],
+        hidden: [false, false, false, false, true, false, false, true],
+        phonetics: ["/ðeɪ/", "/ɑːr/", "/ɒn/", "/ðə/", "/weɪ/", "/tuː/", "/ðə/", "/biːtʃ/"],
+        pos: ["pronoun", "verb", "preposition", "article", "noun", "preposition", "article", "noun"],
+        posLabels: ["代詞", "動詞", "介詞", "冠詞", "名詞", "介詞", "冠詞", "名詞"],
+        syntax: [
+          { label: "主詞", words: [0], className: "syntax-subject subject-label" },
+          { label: "動詞", words: [1], className: "syntax-predicate predicate-label" },
+          { label: "地點狀語", words: [2, 3, 4, 5, 6, 7], className: "syntax-object object-label" }
+        ]
+      },
+      {
+        chinese: "他去年去日本旅行。",
+        words: ["He", "took", "a", "trip", "to", "Japan", "last", "year"],
+        hidden: [false, true, false, false, false, true, false, false],
+        phonetics: ["/hiː/", "/tʊk/", "/ə/", "/trɪp/", "/tuː/", "/dʒəpæn/", "/lɑːst/", "/jɪər/"],
+        pos: ["pronoun", "verb", "article", "noun", "preposition", "noun", "adjective", "noun"],
+        posLabels: ["代詞", "動詞", "冠詞", "名詞", "介詞", "名詞", "形容詞", "名詞"],
+        syntax: [
+          { label: "主詞", words: [0], className: "syntax-subject subject-label" },
+          { label: "動詞", words: [1, 2, 3], className: "syntax-predicate predicate-label" },
+          { label: "地點+時語", words: [4, 5, 6, 7], className: "syntax-object object-label" }
+        ]
+      },
+      {
+        chinese: "搭高鐵去台南非常快速。",
+        words: ["Taking", "the", "HSR", "to", "Tainan", "is", "very", "fast"],
+        hidden: [false, false, true, false, true, false, false, true],
+        phonetics: ["/teɪkɪŋ/", "/ðə/", "/eɪtʃ.ɛs.ɑːr/", "/tuː/", "/taɪnæn/", "/ɪz/", "/vɛri/", "/fɑːst/"],
+        pos: ["gerund", "article", "noun", "preposition", "noun", "verb", "adverb", "adjective"],
+        posLabels: ["動名詞", "冠詞", "名詞", "介詞", "名詞", "動詞", "副詞", "形容詞"],
+        syntax: [
+          { label: "主詞", words: [0, 1, 2, 3, 4], className: "syntax-subject subject-label" },
+          { label: "動詞", words: [5], className: "syntax-predicate predicate-label" },
+          { label: "表語", words: [6, 7], className: "syntax-object object-label" }
+        ]
+      }
+    ]
+  },
+  {
+    id: 'health',
+    name: '健康與飲食',
+    sentences: [
+      {
+        chinese: "你應該每天喝更多的水。",
+        words: ["You", "should", "drink", "more", "water", "every", "day"],
+        hidden: [false, true, true, false, false, false, false],
+        phonetics: ["/juː/", "/ʃʊd/", "/drɪŋk/", "/mɔːr/", "/wɔːtər/", "/ɛvri/", "/deɪ/"],
+        pos: ["pronoun", "verb", "verb", "adjective", "noun", "adjective", "noun"],
+        posLabels: ["代詞", "助動詞", "動詞", "形容詞", "名詞", "形容詞", "名詞"],
+        syntax: [
+          { label: "主詞", words: [0], className: "syntax-subject subject-label" },
+          { label: "動詞", words: [1, 2], className: "syntax-predicate predicate-label" },
+          { label: "受詞+時語", words: [3, 4, 5, 6], className: "syntax-object object-label" }
+        ]
+      },
+      {
+        chinese: "你最好早點上床睡覺。",
+        words: ["You", "had", "better", "go", "to", "bed", "early"],
+        hidden: [false, true, true, false, false, false, true],
+        phonetics: ["/juː/", "/hæd/", "/bɛtər/", "/ɡəʊ/", "/tuː/", "/bɛd/", "/ɜːrli/"],
+        pos: ["pronoun", "verb", "adverb", "verb", "preposition", "noun", "adverb"],
+        posLabels: ["代詞", "助動詞", "副詞", "動詞", "介詞", "名詞", "副詞"],
+        syntax: [
+          { label: "主詞", words: [0], className: "syntax-subject subject-label" },
+          { label: "動詞", words: [1, 2, 3], className: "syntax-predicate predicate-label" },
+          { label: "地點+副詞", words: [4, 5, 6], className: "syntax-object object-label" }
+        ]
+      },
+      {
+        chinese: "多吃蔬菜對健康很重要。",
+        words: ["It", "is", "important", "to", "eat", "more", "vegetables"],
+        hidden: [false, false, true, false, true, false, true],
+        phonetics: ["/ɪt/", "/ɪz/", "/ɪmpɔːrtənt/", "/tuː/", "/iːt/", "/mɔːr/", "/vɛdʒtəbəlz/"],
+        pos: ["pronoun", "verb", "adjective", "preposition", "verb", "adjective", "noun"],
+        posLabels: ["代詞", "動詞", "形容詞", "不定詞", "動詞", "形容詞", "名詞"],
+        syntax: [
+          { label: "主詞", words: [0], className: "syntax-subject subject-label" },
+          { label: "動詞", words: [1], className: "syntax-predicate predicate-label" },
+          { label: "表語", words: [2, 3, 4, 5, 6], className: "syntax-object object-label" }
+        ]
+      },
+      {
+        chinese: "他感冒了，感覺很不舒服。",
+        words: ["He", "has", "a", "cold", "and", "feels", "sick"],
+        hidden: [false, true, false, true, false, false, true],
+        phonetics: ["/hiː/", "/hæz/", "/ə/", "/kəʊld/", "/ænd/", "/fiːlz/", "/sɪk/"],
+        pos: ["pronoun", "verb", "article", "noun", "preposition", "verb", "adjective"],
+        posLabels: ["代詞", "動詞", "冠詞", "名詞", "連接詞", "動詞", "形容詞"],
+        syntax: [
+          { label: "主詞", words: [0], className: "syntax-subject subject-label" },
+          { label: "動詞1", words: [1, 2, 3], className: "syntax-predicate predicate-label" },
+          { label: "動詞2", words: [5, 6], className: "syntax-object object-label" }
+        ]
+      },
+      {
+        chinese: "吃太多垃圾食物對身體不好。",
+        words: ["Eating", "junk", "food", "is", "bad", "for", "your", "health"],
+        hidden: [false, true, false, false, true, false, false, true],
+        phonetics: ["/iːtɪŋ/", "/dʒʌŋk/", "/fuːd/", "/ɪz/", "/bæd/", "/fɔːr/", "/jɔːr/", "/hɛlθ/"],
+        pos: ["gerund", "adjective", "noun", "verb", "adjective", "preposition", "pronoun", "noun"],
+        posLabels: ["動名詞", "形容詞", "名詞", "動詞", "形容詞", "介詞", "代詞", "名詞"],
+        syntax: [
+          { label: "主詞", words: [0, 1, 2], className: "syntax-subject subject-label" },
+          { label: "動詞", words: [3], className: "syntax-predicate predicate-label" },
+          { label: "表語", words: [4, 5, 6, 7], className: "syntax-object object-label" }
+        ]
+      }
+    ]
+  }
+];
+
+const allSentences = topics.flatMap(t =>
+  t.sentences.map((s, si) => ({ ...s, topicName: t.name, topicId: t.id, localIdx: si, topicTotal: t.sentences.length }))
+);
+
+let currentIdx = 0;
+let currentMode = 'fill';
+let userAnswers = [];
+let submitted = false;
+let timerSeconds = 0;
+let timerInterval;
+let structureVisible = false;
+
+const posClassMap = {
+  pronoun: "pos-pronoun",
+  verb: "pos-verb",
+  article: "pos-article",
+  noun: "pos-noun",
+  preposition: "pos-preposition",
+  adjective: "pos-article",
+  adverb: "pos-preposition",
+  conjunction: "pos-gerund",
+  gerund: "pos-gerund"
+};
+
+function startTimer() {
+  clearInterval(timerInterval);
+  timerInterval = setInterval(() => {
+    timerSeconds++;
+    const h = String(Math.floor(timerSeconds / 3600)).padStart(2, '0');
+    const m = String(Math.floor((timerSeconds % 3600) / 60)).padStart(2, '0');
+    const s = String(timerSeconds % 60).padStart(2, '0');
+    document.getElementById('timer').textContent = `${h}:${m}:${s}`;
+  }, 1000);
+}
+
+function loadQuestion(idx) {
+  const q = allSentences[idx];
+  submitted = false;
+  structureVisible = false;
+  userAnswers = q.words.map((w, i) => q.hidden[i] ? "" : w);
+
+  document.getElementById('chineseSentence').textContent = q.chinese;
+  document.getElementById('partLabel').textContent = `${q.topicName} (${q.localIdx + 1}/${q.topicTotal})`;
+  document.getElementById('progressBar').style.width = `${((idx + 1) / allSentences.length) * 100}%`;
+  document.getElementById('fullAnalysis').classList.remove('visible');
+  document.getElementById('structureBox').style.display = 'none';
+  document.getElementById('completedSentence').style.display = '';
+  document.getElementById('chineseTranslationAnalysis').style.display = '';
+
+  if (currentMode === 'dictation') {
+    document.getElementById('chineseSentence').style.display = 'none';
+    document.getElementById('practiceArea').style.display = 'none';
+    document.getElementById('dictationArea').style.display = 'flex';
+    document.getElementById('submitBtn').style.display = 'flex';
+    document.getElementById('answerBtn').style.display = 'none';
+    renderDictation();
+  } else {
+    document.getElementById('chineseSentence').style.display = '';
+    document.getElementById('practiceArea').style.display = 'block';
+    document.getElementById('dictationArea').style.display = 'none';
+    document.getElementById('submitBtn').style.display = 'flex';
+    document.getElementById('answerBtn').style.display = 'flex';
+    renderSentence();
+  }
+}
+
+// Use canvas to measure exact rendered width of a word in Space Mono bold
+const _measureCanvas = document.createElement('canvas');
+const _measureCtx = _measureCanvas.getContext('2d');
+function measureWordWidth(word) {
+  // Match CSS font of word-visible/word-input: clamp(28px, 5vw, 44px) bold Space Mono
+  const vw5 = window.innerWidth * 0.04;
+  const fontSize = Math.min(36, Math.max(22, vw5));
+  _measureCtx.font = `700 ${fontSize}px "Space Mono", monospace`;
+  const w = _measureCtx.measureText(word).width;
+  return Math.ceil(w) + 20; // +20px breathing room
+}
+
+function renderSentence() {
+  const q = allSentences[currentIdx];
+  const display = document.getElementById('sentenceDisplay');
+  display.innerHTML = '';
+
+  q.words.forEach((word, i) => {
+    const slot = document.createElement('div');
+    slot.className = 'word-slot';
+
+    if (!q.hidden[i]) {
+      const wordEl = document.createElement('span');
+      wordEl.className = 'word-visible';
+      wordEl.textContent = word;
+      const underline = document.createElement('div');
+      underline.className = 'underline';
+      slot.appendChild(wordEl);
+      slot.appendChild(underline);
+    } else {
+      slot.classList.add('is-blank');
+      // Measure exact pixel width of the word using a hidden canvas
+      const charPx = measureWordWidth(word);
+
+      const inputEl = document.createElement('input');
+      inputEl.className = 'word-input';
+      inputEl.type = 'text';
+      inputEl.placeholder = '';
+      inputEl.style.width = charPx + 'px';
+      inputEl.dataset.index = i;
+      inputEl.value = userAnswers[i];
+
+      inputEl.addEventListener('input', (e) => {
+        userAnswers[i] = e.target.value;
+      });
+
+      inputEl.addEventListener('focus', () => {
+        underline.classList.add('active');
+      });
+
+      inputEl.addEventListener('blur', () => {
+        underline.classList.remove('active');
+      });
+
+      inputEl.addEventListener('keydown', (e) => {
+        if (e.key === 'Enter') {
+          e.preventDefault();
+          const allInputs = Array.from(document.querySelectorAll('.word-input'));
+          const currentIndex = allInputs.indexOf(e.target);
+          if (currentIndex < allInputs.length - 1) {
+            allInputs[currentIndex + 1].focus();
+          } else {
+            handleSubmit();
+          }
+        }
+      });
+
+      const underline = document.createElement('div');
+      underline.className = 'underline';
+      underline.style.width = charPx + 'px';
+
+      slot.appendChild(inputEl);
+      slot.appendChild(underline);
+    }
+
+    display.appendChild(slot);
+  });
+
+  // Focus first input
+  setTimeout(() => {
+    const firstInput = display.querySelector('input');
+    if (firstInput) firstInput.focus();
+  }, 100);
+}
+
+function handleSubmit() {
+  if (submitted) return;
+  if (currentMode === 'dictation') { handleDictationSubmit(); return; }
+  const q = allSentences[currentIdx];
+  const inputs = document.querySelectorAll('.word-input');
+  let allCorrect = true;
+
+  inputs.forEach(input => {
+    const idx = parseInt(input.dataset.index);
+    const expected = q.words[idx].toLowerCase();
+    const given = input.value.trim().toLowerCase();
+    const underline = input.nextElementSibling;
+
+    if (given === expected) {
+      input.classList.add('correct');
+      underline.classList.add('correct');
+    } else {
+      input.classList.add('incorrect');
+      underline.classList.add('incorrect');
+      allCorrect = false;
+    }
+  });
+
+  submitted = true;
+
+  if (allCorrect) {
+    showFireworks();
+    showHint('✓ 完全正確！');
+  }
+
+  setTimeout(() => showFullAnswer(), allCorrect ? 800 : 1200);
+}
+
+function showAnswer() {
+  const q = allSentences[currentIdx];
+  const inputs = document.querySelectorAll('.word-input');
+
+  inputs.forEach(input => {
+    const idx = parseInt(input.dataset.index);
+    input.value = q.words[idx];
+    input.classList.add('revealed');
+    const underline = input.nextElementSibling;
+    underline.classList.add('incorrect');
+    userAnswers[idx] = q.words[idx];
+  });
+
+  submitted = true;
+  showFullAnswer();
+}
+
+function showFullAnswer() {
+  const q = allSentences[currentIdx];
+  document.getElementById('practiceArea').style.display = 'none';
+  document.getElementById('dictationArea').style.display = 'none';
+  document.getElementById('chineseSentence').style.display = '';
+  document.getElementById('submitBtn').style.display = 'none';
+  document.getElementById('answerBtn').style.display = 'none';
+
+  const analysisSentence = document.getElementById('analysisSentence');
+  analysisSentence.innerHTML = '';
+
+  // Hide completed sentence div (no longer needed separately)
+  document.getElementById('completedSentence').style.display = 'none';
+  // Hide chinese translation
+  document.getElementById('chineseTranslationAnalysis').style.display = 'none';
+
+  // Build word columns: phonetic on top, word in middle, pos badge below
+  q.words.forEach((word, i) => {
+    const wordEl = document.createElement('div');
+    wordEl.className = 'analysis-word';
+
+    const phonEl = document.createElement('div');
+    phonEl.className = 'analysis-phonetic';
+    phonEl.textContent = q.phonetics[i];
+
+    const textEl = document.createElement('div');
+    textEl.className = 'analysis-word-text';
+    textEl.textContent = word;
+
+    const posEl = document.createElement('div');
+    posEl.className = `analysis-pos ${posClassMap[q.pos[i]] || 'pos-noun'}`;
+    posEl.textContent = q.posLabels[i];
+
+    wordEl.appendChild(textEl);
+    wordEl.appendChild(phonEl);
+    wordEl.appendChild(posEl);
+    analysisSentence.appendChild(wordEl);
+  });
+
+  // Build syntax structure
+  const syntaxBar = document.getElementById('syntaxBar');
+  syntaxBar.innerHTML = '';
+
+  q.syntax.forEach(group => {
+    const groupEl = document.createElement('div');
+    groupEl.className = 'syntax-group';
+
+    const wordsRow = document.createElement('div');
+    wordsRow.className = `syntax-words ${group.className.split(' ')[0]}`;
+
+    group.words.forEach(wi => {
+      const w = document.createElement('span');
+      w.style.fontFamily = 'Space Mono, monospace';
+      w.style.fontWeight = '700';
+      w.style.fontSize = '14px';
+      w.textContent = q.words[wi];
+      wordsRow.appendChild(w);
+    });
+
+    const labelEl = document.createElement('div');
+    labelEl.className = `syntax-label ${group.className.split(' ')[1] || ''}`;
+    labelEl.textContent = group.label;
+
+    groupEl.appendChild(wordsRow);
+    groupEl.appendChild(labelEl);
+    syntaxBar.appendChild(groupEl);
+  });
+
+  document.getElementById('fullAnalysis').classList.add('visible');
+
+  // Listen for Enter to go to next question
+  function onEnterNext(e) {
+    if (e.key === 'Enter') {
+      document.removeEventListener('keydown', onEnterNext);
+      nextQuestion();
+    }
+  }
+  document.addEventListener('keydown', onEnterNext);
+}
+
+function toggleStructure() {
+  structureVisible = !structureVisible;
+  const box = document.getElementById('structureBox');
+  box.style.display = structureVisible ? 'block' : 'none';
+  document.getElementById('analyzeBtn').style.background = structureVisible ? '#16a34a' : 'var(--accent-green)';
+}
+
+function nextQuestion() {
+  if (currentIdx < allSentences.length - 1) {
+    currentIdx++;
+    loadQuestion(currentIdx);
+  }
+}
+
+function prevQuestion() {
+  if (currentIdx > 0) {
+    currentIdx--;
+    loadQuestion(currentIdx);
+  }
+}
+
+function resetAll() {
+  currentIdx = 0;
+  timerSeconds = 0;
+  loadQuestion(0);
+}
+
+function showHint(msg) {
+  const toast = document.getElementById('hintToast');
+  toast.textContent = msg;
+  toast.classList.add('show');
+  setTimeout(() => toast.classList.remove('show'), 2000);
+}
+
+function showVocab() {
+  const q = allSentences[currentIdx];
+  showHint(q.words.join(' · '));
+}
+
+function toggleModePanel() {
+  document.getElementById('modePanel').classList.toggle('visible');
+}
+
+document.addEventListener('click', (e) => {
+  const panel = document.getElementById('modePanel');
+  const btn = document.getElementById('modePracticeBtn');
+  if (panel && !panel.contains(e.target) && !btn.contains(e.target)) {
+    panel.classList.remove('visible');
+  }
+});
+
+function setMode(mode) {
+  currentMode = mode;
+  document.getElementById('modePanel').classList.remove('visible');
+  document.getElementById('modeOptFill').classList.toggle('active', mode === 'fill');
+  document.getElementById('modeOptDictation').classList.toggle('active', mode === 'dictation');
+  const label = mode === 'fill' ? '填空模式' : '聽寫模式';
+  document.getElementById('modeLabelBtn').textContent = label;
+  document.getElementById('modeLabel').textContent = label;
+  document.getElementById('modePracticeBtn').classList.toggle('active', mode === 'dictation');
+  currentIdx = 0;
+  loadQuestion(0);
+}
+
+function renderDictation() {
+  const input = document.getElementById('dictationInput');
+  input.value = '';
+  input.className = 'dictation-input';
+  input.disabled = false;
+  input.onkeydown = (e) => {
+    if (e.key === 'Enter') { e.preventDefault(); handleDictationSubmit(); }
+  };
+  setTimeout(() => input.focus(), 100);
+}
+
+function speakDictation() {
+  const q = allSentences[currentIdx];
+  window.speechSynthesis.cancel();
+  const utterance = new SpeechSynthesisUtterance(q.words.join(' '));
+  utterance.lang = 'en-US';
+  utterance.rate = 0.85;
+  window.speechSynthesis.speak(utterance);
+}
+
+function handleDictationSubmit() {
+  if (submitted) return;
+  const q = allSentences[currentIdx];
+  const input = document.getElementById('dictationInput');
+  const normalize = (s) => s.trim().toLowerCase().replace(/[.,!?']/g, '').replace(/\s+/g, ' ');
+  const given = normalize(input.value);
+  const expected = normalize(q.words.join(' '));
+  submitted = true;
+  input.disabled = true;
+  const allCorrect = given === expected;
+  input.classList.add(allCorrect ? 'correct' : 'incorrect');
+  if (allCorrect) {
+    showFireworks();
+    showHint('✓ 完全正確！');
+  } else {
+    showHint(`正確：${q.words.join(' ')}`);
+  }
+  setTimeout(() => showFullAnswer(), allCorrect ? 800 : 1500);
+}
+
+function speakSentence() {
+  const q = allSentences[currentIdx];
+  const text = q.words.join(' ');
+  window.speechSynthesis.cancel();
+  const utterance = new SpeechSynthesisUtterance(text);
+  utterance.lang = 'en-US';
+  utterance.rate = 0.9;
+  window.speechSynthesis.speak(utterance);
+}
+
+function showFireworks() {
+  const colors = ['#4a8cff', '#a855f7', '#22c55e', '#f97316', '#ef4444', '#eab308'];
+  for (let i = 0; i < 20; i++) {
+    const fw = document.createElement('div');
+    fw.className = 'firework';
+    const x = 30 + Math.random() * 40;
+    const y = 20 + Math.random() * 40;
+    const tx = (Math.random() - 0.5) * 200 + 'px';
+    const ty = (Math.random() - 0.5) * 200 + 'px';
+    fw.style.cssText = `left:${x}%;top:${y}%;background:${colors[Math.floor(Math.random()*colors.length)]};--tx:${tx};--ty:${ty};animation-delay:${Math.random()*0.3}s`;
+    document.body.appendChild(fw);
+    setTimeout(() => fw.remove(), 1200);
+  }
+}
+
+// Init
+startTimer();
+loadQuestion(0);
+</script>
+</body>
+</html>
